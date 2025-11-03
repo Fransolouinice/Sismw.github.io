@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Mon Site 2-Personnes : Soumission de Contenu</title>
+    <style>
+        body { font-family: sans-serif; margin: 100px; front-size: 20px; padding: 2.5px; }
+        .photo-grid { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 20px; }
+        .photo-card { 
+            border: 2px solid transparent; 
+            padding: 10px; 
+            cursor: pointer; 
+            transition: border-color 0.3s, box-shadow 0.3s; 
+            text-align: center;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+        }
+        .photo-card.favorite { 
+            border-color: gold; 
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.7);
+            background-color: #fffacd; /* Light goldenrod yellow */
+        }
+        .photo-card img { 
+            width: 120px; 
+            height: 120px; 
+            object-fit: cover; 
+            border-radius: 4px;
+            margin-bottom: 5px;
+        }
+        .photo-card span { display: block; font-size: 0.9em; color: #555; }
+        #submit-btn:disabled { background-color: #ccc; cursor: not-allowed; }
+        #upload-section { margin-bottom: 30px; padding: 20px; border: 1px dashed #aaa; border-radius: 8px; }
+        #vocal-message { width: 80%; max-width: 500px; height: 100px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <h1>Étape 1 : Soumettez les photos et votre message</h1>
+
+    <section id="upload-section">
+        <h2>⬆️ 1. Télécharge ou sélectionne deux (2) de mes photos que tu considères comme favorites
+        </h2>
+        <input type="file" id="photo-upload" accept="image/*" multiple onchange="previewPhotos()">
+        <div id="uploaded-photos-preview" class="photo-grid">
+            </div>
+    </section>
+
+    <section>
+        <h2>✨ 2. Sélectionnez vos photos favorites</h2>
+        <p>Cliquez sur les photos que vous avez téléchargées pour les marquer comme favorites.</p>
+        <div id="selectable-photos-grid" class="photo-grid">
+            </div>
+    </section>
+
+    <section>
+        <h2>🎙️ 3. Ajoutez votre message</h2>
+        <p>​En identifiant mes défauts et ce que tu apprécies chez Frérot.</p>
+        <textarea id="vocal-message" placeholder="Simulez le message vocal ici (min 5 caractères)" maxlength="200" oninput="checkForm()"></textarea>
+    </section>
+
+    <hr>
+    
+    <button id="submit-btn" disabled onclick="submitData()"> <br> Envoie </button>
+
+    <script>
+        let uploadedFiles = []; // Stocke les objets File des photos téléchargées
+        let favorites = new Set(); // Stocke les ID uniques des photos marquées favorites
+
+        // Fonction pour prévisualiser les photos juste après le téléchargement
+        function previewPhotos() {
+            const fileInput = document.getElementById('photo-upload');
+            const previewContainer = document.getElementById('uploaded-photos-preview');
+            const selectableGrid = document.getElementById('selectable-photos-grid');
+            
+            // Nettoyage des affichages précédents
+            previewContainer.innerHTML = '';
+            selectableGrid.innerHTML = '';
+            uploadedFiles = [];
+            favorites.clear(); // Réinitialiser les favoris
+            checkForm(); // Vérifier l'état du formulaire
+
+            if (fileInput.files.length === 0) return;
+
+            Array.from(fileInput.files).forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const photoId = `uploaded-photo-${index}`; // ID unique pour chaque photo
+                    uploadedFiles.push({ id: photoId, file: file, src: e.target.result });
+
+                    // Créer la carte photo pour l'aperçu
+                    const previewCard = document.createElement('div');
+                    previewCard.className = 'photo-card';
+                    previewCard.innerHTML = `<img src="${e.target.result}" alt="${file.name}"><span>${file.name}</span>`;
+                    previewContainer.appendChild(previewCard);
+
+                    // Créer la carte photo pour la sélection (copie pour la clarté)
+                    const selectableCard = document.createElement('div');
+                    selectableCard.className = 'photo-card';
+                    selectableCard.setAttribute('data-photo-id', photoId);
+                    selectableCard.onclick = () => toggleFavorite(selectableCard);
+                    selectableCard.innerHTML = `<img src="${e.target.result}" alt="${file.name}"><span>${file.name}</span>`;
+                    selectableGrid.appendChild(selectableCard);
+
+                    checkForm(); // Vérifier après chaque ajout
+                };
+                reader.readAsDataURL(file); // Lit le fichier comme une URL de données (pour l'affichage)
+            });
+        }
+        
+        // Fonction pour marquer/démarquer une photo comme favorite
+        function toggleFavorite(card) {
+            const id = card.getAttribute('data-photo-id');
+            if (favorites.has(id)) {
+                favorites.delete(id);
+                card.classList.remove('favorite');
+            } else {
+                favorites.add(id);
+                card.classList.add('favorite');
+            }
+            checkForm();
+        }
+
+        // Vérifie si le bouton d'envoi peut être activé
+        function checkForm() {
+            const vocalText = document.getElementById('vocal-message').value;
+            const submitBtn = document.getElementById('submit-btn');
+            
+            // Condition : au moins une photo téléchargée ET au moins une favorite ET un message vocal simulé
+            if (uploadedFiles.length > 0 && favorites.size > 0 && vocalText.length >= 5) {
+                submitBtn.disabled = false;
+            } else {
+                submitBtn.disabled = true;
+            }
+        }
+
+        // Fonction d'envoi des données (l'étape qui manque le serveur)
+        function submitData() {
+            // Ici, vous auriez besoin d'envoyer chaque fichier de `uploadedFiles` au serveur
+            // et d'obtenir en retour une URL publique pour chaque image.
+
+            const dataToSend = {
+                // Ce message vocal/fichier audio devrait être uploadé au serveur
+                vocal: document.getElementById('vocal-message').value, 
+                // La liste des ID de photos favorites (qui correspondent à des URLs sur le serveur)
+                favorites: Array.from(favorites) 
+            };
+
+            alert("Soumission simulée réussie. \n\nLes données suivantes DEVRAIENT être envoyées au serveur (avec les fichiers images) : \n" + JSON.stringify(dataToSend, null, 2) + 
+                  "\n\nFichiers à uploader: " + uploadedFiles.map(f => f.file.name).join(', '));
+            
+            // C'est ici que le code pour envoyer les données à votre BASE DE DONNÉES (Backend) serait ajouté.
+            // Cela inclurait l'envoi de chaque `file` de `uploadedFiles` et la mise à jour de `dataToSend.favorites`
+            // avec les URLs réelles des images une fois qu'elles sont stockées sur le cloud (Firebase Storage, S3, etc.).
+        }
+    </script>
+</body>
+</html>
+
